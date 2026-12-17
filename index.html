@@ -383,7 +383,7 @@ select option{background:#131f36}
   </div>
   <div class="crew-card" style="margin-bottom:14px">
     <div class="source-row">
-      <h3 style="margin:0">Classement des équipages par catégorie</h3>
+      <h3 style="margin:0">Classement des équipages par catégorie, année par année</h3>
       <label style="font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="boatCompleteOnly" style="accent-color:var(--accent)"> complets seulement
       </label>
@@ -391,16 +391,10 @@ select option{background:#131f36}
     <div class="source-row" style="margin-top:10px">
       <span class="flabel">Catégorie</span>
       <select id="rankCat"></select>
-      <span class="flabel">Équipage</span>
-      <select id="rankBoat"></select>
     </div>
   </div>
   <div class="card">
     <div class="tblwrap"><table id="boatRankTable"></table></div>
-  </div>
-  <div class="card">
-    <h3 id="rankBoatTitle">Rameurs de l'équipage</h3>
-    <div class="tblwrap"><table id="rankBoatTable"></table></div>
   </div>
 </section>
 
@@ -961,7 +955,7 @@ function renderSavedCrews(){
 
 /* ---------- Vue bateaux du sheet ---------- */
 let boatSel={season:null, boat:null};
-let rankSel={cat:null, boat:null};
+let rankSel={cat:null};
 
 function expectedSize(boat){
   const m=String(boat).match(/^\s*(\d+)\s*[+xX\-]/);
@@ -1034,87 +1028,37 @@ function parseBoatLabel(boat){
 function renderBoatRank(groups){
   const onlyComplete=document.getElementById('boatCompleteOnly').checked;
   const list=groups.filter(g=>!onlyComplete || !g.expected || g.size>=g.expected);
-  const byBoat=new Map();
-  for(const g of list){
-    const lbl=parseBoatLabel(g.boat);
-    const key=lbl.cat+'|'+lbl.sexe+'|'+g.boat;
-    if(!byBoat.has(key)) byBoat.set(key,{...lbl, boat:g.boat, means:[], sizes:[], seasons:[], best:null});
-    const b=byBoat.get(key);
-    b.means.push(g.mean);
-    b.sizes.push(g.size);
-    b.seasons.push(g.saison);
-    const best=g.members[0];
-    if(!b.best || best.seconds<b.best.seconds) b.best=best;
-  }
-  const boats=[...byBoat.values()].map(b=>({
-    ...b,
-    mean:avg(b.means),
-    size:Math.max(...b.sizes),
-    expected:expectedSize(b.boat),
-    seasons:[...new Set(b.seasons)].sort().reverse(),
-  }));
-  const catOf=b=>b.cat+(b.sexe?' '+b.sexe:'');
-  const cats=[...new Set(boats.map(catOf))].sort();
+  const catOf=g=>{ const l=parseBoatLabel(g.boat); return l.cat+(l.sexe?' '+l.sexe:''); };
   const selCat=document.getElementById('rankCat');
-  const selBoat=document.getElementById('rankBoat');
-  if(!boats.length){
-    selCat.innerHTML=''; selBoat.innerHTML='';
+  if(!list.length){
+    selCat.innerHTML='';
     document.getElementById('boatRankTable').innerHTML='<tbody><tr><td class="empty">Aucun équipage.</td></tr></tbody>';
-    document.getElementById('rankBoatTitle').textContent="Rameurs de l'équipage";
-    document.getElementById('rankBoatTable').innerHTML='<tbody><tr><td class="empty">—</td></tr></tbody>';
     return;
   }
+  const cats=[...new Set(list.map(catOf))].sort();
   if(!rankSel.cat || !cats.includes(rankSel.cat)) rankSel.cat=cats[0];
   selCat.innerHTML=['__ALL__',...cats].map(c=>
     `<option value="${esc(c)}" ${c===rankSel.cat?'selected':''}>${c==='__ALL__'?'Toutes les catégories':esc(c)}</option>`).join('');
-  const inCat=rankSel.cat==='__ALL__' ? boats : boats.filter(b=>catOf(b)===rankSel.cat);
-  const catBoats=[...inCat].sort((a,b)=>a.mean-b.mean);
-  catBoats.forEach((b,i)=>{ b._rank=i+1; });
-  const boatNames=catBoats.map(b=>b.boat);
-  if(!rankSel.boat || !boatNames.includes(rankSel.boat)) rankSel.boat=boatNames[0];
-  selBoat.innerHTML=catBoats.map(b=>
-    `<option value="${esc(b.boat)}" ${b.boat===rankSel.boat?'selected':''}>${b._rank}. ${esc(b.boat)} — ${fmtTime(b.mean)}</option>`).join('');
-
-  const rows=catBoats.map(b=>{
-    const complete=b.expected? (b.size>=b.expected):null;
+  const inCat=rankSel.cat==='__ALL__' ? [...list] : list.filter(g=>catOf(g)===rankSel.cat);
+  // rang dans la catégorie : équipages de toutes les saisons actives comparés entre eux
+  [...inCat].sort((a,b)=>a.mean-b.mean).forEach((g,i)=>{ g._rank=i+1; });
+  inCat.sort((a,b)=> b.saison.localeCompare(a.saison) || a.mean-b.mean);
+  const rows=inCat.map(g=>{
+    const complete=g.expected? (g.size>=g.expected):null;
     return `<tr>
-      <td><span class="tag">${esc(catOf(b))}</span></td>
-      <td><span class="rank ${b._rank<=3?'m'+b._rank:''}">${b._rank}</span></td>
-      <td><strong>${esc(b.boat)}</strong></td>
-      <td class="num">${b.size}${b.expected?'/'+b.expected:''}</td>
-      <td class="num">${fmtTime(b.mean)}</td>
-      <td class="num" style="color:var(--muted)">${fmtTime(b.best.seconds)} <small>${esc(b.best.name)}</small></td>
-      <td style="font-size:.78rem;color:var(--muted)">${b.seasons.join(', ')}</td>
+      <td>${esc(g.saison)}</td>
+      <td><span class="rank ${g._rank<=3?'m'+g._rank:''}">${g._rank}</span></td>
+      <td><strong>${esc(g.boat)}</strong></td>
+      <td class="num">${g.size}${g.expected?'/'+g.expected:''}</td>
+      <td class="num">${fmtTime(g.mean)}</td>
+      <td class="num" style="color:var(--muted)">${fmtTime(g.members[0].seconds)} <small>${esc(g.members[0].name)}</small></td>
       <td>${complete===null?'<span class="tag">taille ?</span>':(complete?'<span class="tag h">complet</span>':'<span class="tag f">incomplet</span>')}</td>
     </tr>`;
   }).join('');
   document.getElementById('boatRankTable').innerHTML=
-    `<thead><tr><th>Catégorie</th><th>Rang</th><th>Bateau</th><th>Effectif</th><th>Moyenne 1000 m</th><th>Meilleur</th><th>Saisons</th><th>Statut</th></tr></thead><tbody>${rows}</tbody>`;
-
-  // composition de l'équipage sélectionné (meilleur temps par rameur, saisons actives)
-  const mm=new Map();
-  for(const g of groups.filter(g=>g.boat===rankSel.boat)){
-    for(const m of g.members){
-      const cur=mm.get(m.name);
-      if(!cur || m.seconds<cur.seconds) mm.set(m.name,m);
-    }
-  }
-  const members=[...mm.values()].sort((a,b)=>a.seconds-b.seconds);
-  const mean=members.length? avg(members.map(m=>m.seconds)) : null;
-  document.getElementById('rankBoatTitle').textContent=
-    `Rameurs — ${rankSel.boat}${mean?' (moyenne '+fmtTime(mean)+')':''}`;
-  document.getElementById('rankBoatTable').innerHTML= members.length?
-    `<thead><tr><th>#</th><th>Rameur</th><th>Sexe</th><th>Meilleur 1000 m</th><th>Test</th><th>Écart à la moyenne</th></tr></thead><tbody>`+
-    members.map((m,i)=>`<tr>
-      <td><span class="rank ${i<3?'m'+(i+1):''}">${i+1}</span></td>
-      <td><strong>${esc(m.name)}</strong></td>
-      <td><span class="tag ${m.sexe==='F'?'f':(m.sexe==='H'?'h':'')}">${m.sexe==='?'?'—':m.sexe}</span></td>
-      <td class="num">${fmtTime(m.seconds)}</td>
-      <td>${esc(m.test||'—')}</td>
-      <td class="num" style="color:var(--muted)">${m.seconds-mean>=0?'+':'−'}${fmtTime(Math.abs(m.seconds-mean))}</td>
-    </tr>`).join('')+'</tbody>'
-    : '<tbody><tr><td class="empty">—</td></tr></tbody>';
+    `<thead><tr><th>Saison</th><th>Rang</th><th>Bateau</th><th>Effectif</th><th>Moyenne 1000 m</th><th>Meilleur rameur</th><th>Statut</th></tr></thead><tbody>${rows}</tbody>`;
 }
+
 function barHTML(sec, slowest, fastest){
   const span=slowest-fastest||1;
   const pct=Math.max(6, Math.round(100-(sec-fastest)/span*100));
@@ -1176,11 +1120,7 @@ document.getElementById('boatSeason').addEventListener('change',e=>{ boatSel.sea
 document.getElementById('boatSelect').addEventListener('change',e=>{ boatSel.boat=e.target.value; renderBoats(); });
 document.getElementById('boatCompleteOnly').addEventListener('change',()=>renderBoats());
 document.getElementById('rankCat').addEventListener('change',e=>{
-  rankSel.cat=e.target.value; rankSel.boat=null;
-  renderBoatRank(boatGroups());
-});
-document.getElementById('rankBoat').addEventListener('change',e=>{
-  rankSel.boat=e.target.value;
+  rankSel.cat=e.target.value;
   renderBoatRank(boatGroups());
 });
 document.getElementById('crewSearch').addEventListener('input',()=>renderCrew());
