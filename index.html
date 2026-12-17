@@ -722,6 +722,8 @@ function renderSeasonChips(){
       } else {
         state.selectedSeasons.add(s);
       }
+      const valid=new Set(state.records.filter(r=>seasonActive(r.saison)&&r.distance===1000).map(r=>r.name));
+      for(const n of [...state.crewSel]) if(!valid.has(n)) state.crewSel.delete(n);
       renderSeasonChips(); renderBest(); renderRanking(); renderCrew();
     });
     box.appendChild(el);
@@ -819,6 +821,7 @@ function renderRanking(){
 function crewPool(){
   const dist=1000; // référence : meilleur 1000 m
   const recs=state.records.filter(r=>
+    seasonActive(r.saison) &&
     r.distance===dist &&
     (state.sexe==='all' ? true : r.sexe===state.sexe) && r.sexe!=='?');
   return bestPerRower(recs);
