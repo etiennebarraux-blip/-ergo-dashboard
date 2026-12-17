@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temps Ergo — Vision d'ensemble</title>
+<style>
+:root{
+  --bg:#0b1220;
+  --bg2:#0f1a2e;
+  --card:rgba(255,255,255,.045);
+  --card-border:rgba(255,255,255,.09);
+  --text:#e8eef7;
+  --muted:#8fa3bf;
+  --accent:#3ec6ff;
+  --accent2:#7c5cff;
+  --good:#2dd4a7;
+  --warn:#ffb454;
+  --danger:#ff6b7a;
+  --gold:#ffd166;
+  --silver:#c9d4e3;
+  --bronze:#e0a370;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(124,92,255,.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 0%, rgba(62,198,255,.14), transparent 55%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  min-height:100vh;
+}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 80px}
+
+/* ---------- header ---------- */
+header{
+  display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+  padding:18px 0 22px;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{
+  width:46px;height:46px;border-radius:12px;flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  box-shadow:0 8px 24px rgba(62,198,255,.35);
+}
+.brand h1{font-size:1.35rem;font-weight:700;letter-spacing:.3px}
+.brand p{font-size:.8rem;color:var(--muted)}
+
+/* ---------- buttons ---------- */
+.btn{
+  --btn-bg:linear-gradient(135deg,var(--accent),#2a9fd8);
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--btn-bg);color:#04121f;font-weight:600;font-size:.86rem;
+  border:none;border-radius:10px;padding:10px 16px;cursor:pointer;
+  transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  box-shadow:0 4px 14px rgba(62,198,255,.28);
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(62,198,255,.4);filter:brightness(1.06)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.ghost{
+  --btn-bg:transparent;color:var(--text);
+  border:1px solid var(--card-border);box-shadow:none;background:rgba(255,255,255,.03);
+}
+.btn.ghost:hover{background:rgba(255,255,255,.08);box-shadow:none}
+.btn.violet{--btn-bg:linear-gradient(135deg,var(--accent2),#5a3fd6);color:#fff;box-shadow:0 4px 14px rgba(124,92,255,.3)}
+.btn.violet:hover{box-shadow:0 8px 22px rgba(124,92,255,.45)}
+.btn.small{padding:6px 12px;font-size:.78rem;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ---------- source bar ---------- */
+.source{
+  background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:16px 18px;margin-bottom:18px;
+}
+.source-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.source-row .hint{font-size:.78rem;color:var(--muted);flex-basis:100%}
+.progress{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px;display:none}
+.progress.show{display:block}
+.progress>div{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease}
+.status-line{font-size:.8rem;color:var(--muted);margin-top:8px;min-height:1em}
+.status-line.err{color:var(--danger)}
+
+.seasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,.05);border:1px solid var(--card-border);
+  border-radius:99px;padding:5px 13px;font-size:.78rem;cursor:pointer;user-select:none;
+  transition:all .15s ease;color:var(--muted);
+}
+.chip:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.chip.on{background:linear-gradient(135deg,rgba(62,198,255,.22),rgba(124,92,255,.22));border-color:rgba(62,198,255,.5);color:var(--text)}
+.chip .n{font-size:.68rem;background:rgba(255,255,255,.12);border-radius:99px;padding:1px 7px;color:var(--accent)}
+.chip.err{opacity:.45}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.chip .dot.fail{background:var(--danger)}
+
+/* ---------- filter bar ---------- */
+.filterbar{
+  position:sticky;top:0;z-index:40;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(11,18,32,.75);
+  border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:20px;
+  display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+}
+.seg{display:inline-flex;background:rgba(255,255,255,.05);border:1px solid var(--card-border);border-radius:10px;padding:3px;gap:2px}
+.seg button{
+  background:transparent;border:none;color:var(--muted);font-size:.8rem;font-weight:600;
+  padding:7px 15px;border-radius:8px;cursor:pointer;transition:all .18s ease;white-space:nowrap;
+}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 3px 10px rgba(62,198,255,.3)}
+.flabel{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-right:2px}
+.search{
+  background:rgba(255,255,255,.06);border:1px solid var(--card-border);border-radius:10px;
+  color:var(--text);padding:8px 14px;font-size:.84rem;min-width:190px;outline:none;transition:border .15s;
+}
+.search:focus{border-color:var(--accent)}
+.search::placeholder{color:var(--muted)}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:6px;margin-bottom:22px;border-bottom:1px solid var(--card-border);flex-wrap:wrap}
+.tab{
+  background:none;border:none;color:var(--muted);font-size:.92rem;font-weight:600;
+  padding:12px 20px;cursor:pointer;position:relative;transition:color .2s;
+}
+.tab::after{
+  content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transform:scaleX(0);transition:transform .25s ease;
+}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text)}
+.tab.on::after{transform:scaleX(1)}
+.view{display:none;animation:fadeUp .35s ease}
+.view.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- KPI cards ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kpi{
+  background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:16px 18px;position:relative;overflow:hidden;transition:transform .2s ease, border-color .2s;
+}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(62,198,255,.4)}
+.kpi .lab{font-size:.7rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+.kpi .val{font-size:1.65rem;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:.74rem;color:var(--muted);margin-top:3px}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+/* ---------- podium ---------- */
+.podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:24px}
+.pod{
+  background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:20px;text-align:center;position:relative;transition:transform .25s ease, box-shadow .25s ease;
+}
+.pod:hover{transform:translateY(-5px);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.pod .medal{font-size:2rem}
+.pod.p1{border-color:rgba(255,209,102,.55);background:linear-gradient(180deg,rgba(255,209,102,.12),var(--card))}
+.pod.p2{border-color:rgba(201,212,227,.4);background:linear-gradient(180deg,rgba(201,212,227,.1),var(--card))}
+.pod.p3{border-color:rgba(224,163,112,.45);background:linear-gradient(180deg,rgba(224,163,112,.12),var(--card))}
+.pod .name{font-weight:700;font-size:1.05rem;margin-top:6px}
+.pod .time{font-size:1.5rem;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.pod .meta{font-size:.74rem;color:var(--muted);margin-top:5px}
+
+/* ---------- tables ---------- */
+.card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:6px 0;overflow:hidden;margin-bottom:22px}
+.card h3{font-size:.95rem;padding:14px 18px 8px}
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{
+  text-align:left;padding:10px 16px;color:var(--muted);font-weight:600;font-size:.72rem;
+  text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--card-border);
+  white-space:nowrap;cursor:pointer;user-select:none;
+}
+th:hover{color:var(--accent)}
+th .arrow{opacity:.7;font-size:.7rem}
+td{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.04)}
+tbody tr{transition:background .15s ease}
+tbody tr:hover{background:rgba(62,198,255,.07)}
+tbody tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;font-weight:600}
+td .bar{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));min-width:4px;transition:width .5s ease}
+.rank{display:inline-flex;width:26px;height:26px;border-radius:8px;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;background:rgba(255,255,255,.07)}
+.rank.m1{background:var(--gold);color:#3a2c00}
+.rank.m2{background:var(--silver);color:#22293a}
+.rank.m3{background:var(--bronze);color:#3a2413}
+.tag{display:inline-block;font-size:.68rem;padding:2px 9px;border-radius:99px;background:rgba(124,92,255,.18);border:1px solid rgba(124,92,255,.35);color:#cfc4ff;margin-right:4px}
+.tag.h{background:rgba(62,198,255,.15);border-color:rgba(62,198,255,.4);color:#a8e4ff}
+.tag.f{background:rgba(255,107,122,.15);border-color:rgba(255,107,122,.4);color:#ffc2ca}
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:.9rem}
+
+/* ---------- crews ---------- */
+.crew-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start}
+@media(max-width:880px){.crew-grid{grid-template-columns:1fr}}
+.crew-card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:18px}
+.crew-card h3{font-size:.95rem;margin-bottom:12px}
+.rowerlist{max-height:380px;overflow-y:auto;margin-top:10px;padding-right:4px}
+.rowerlist::-webkit-scrollbar{width:8px}
+.rowerlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px}
+.rower-item{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;
+  cursor:pointer;transition:background .12s;border:1px solid transparent;font-size:.85rem;
+}
+.rower-item:hover{background:rgba(255,255,255,.06)}
+.rower-item.sel{background:rgba(62,198,255,.12);border-color:rgba(62,198,255,.35)}
+.rower-item input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.rower-item .bt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.8rem}
+.rower-item .nm{display:flex;flex-direction:column}
+.rower-item .nm small{color:var(--muted);font-size:.7rem}
+.crew-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.crew-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px}
+.saved-crew{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--card-border);margin-bottom:8px;font-size:.85rem;
+  transition:border-color .15s;
+}
+.saved-crew:hover{border-color:rgba(62,198,255,.4)}
+.saved-crew .cat{font-weight:700;color:var(--accent)}
+.saved-crew .avg{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.saved-crew button{background:none;border:none;cursor:pointer;color:var(--danger);font-size:1rem;padding:2px 6px;border-radius:6px}
+.saved-crew button:hover{background:rgba(255,107,122,.15)}
+select{
+  background:rgba(255,255,255,.07);border:1px solid var(--card-border);border-radius:10px;
+  color:var(--text);padding:8px 12px;font-size:.84rem;outline:none;cursor:pointer;
+}
+select option{background:#131f36}
+.count-pill{font-size:.72rem;background:rgba(255,255,255,.1);border-radius:99px;padding:2px 10px;margin-left:6px}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#152238;border:1px solid var(--card-border);color:var(--text);
+  padding:12px 22px;border-radius:12px;font-size:.86rem;opacity:0;pointer-events:none;
+  transition:all .3s ease;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.footer-note{color:var(--muted);font-size:.74rem;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <div class="logo">🚣</div>
+    <div>
+      <h1>Temps Ergo — Vision d'ensemble</h1>
+      <p>Meilleurs temps · Classements · Équipages CFU</p>
+    </div>
+  </div>
+</header>
+
+<!-- ============ SOURCE DE DONNÉES ============ -->
+<section class="source">
+  <div class="source-row">
+    <button class="btn" id="btnLoadSheet">☁️ Charger depuis Google Sheets</button>
+    <button class="btn ghost" id="btnUpload">📁 Importer un fichier CSV</button>
+    <input type="file" id="fileInput" accept=".csv,.tsv,.txt" hidden>
+    <button class="btn ghost small" id="btnClear">✕ Vider</button>
+    <span class="hint">Le bouton Google Sheets charge automatiquement les 14 saisons du classeur « TEMPS ERGO ESCP ». Sinon, importez un export CSV (Fichier → Télécharger → CSV).</span>
+  </div>
+  <div class="progress" id="progress"><div></div></div>
+  <div class="status-line" id="statusLine"></div>
+  <div class="seasons" id="seasonChips"></div>
+</section>
+
+<!-- ============ FILTRES ============ -->
+<div class="filterbar">
+  <span class="flabel">Sexe</span>
+  <div class="seg" id="segSexe">
+    <button data-v="all" class="on">Tous</button>
+    <button data-v="H">Hommes</button>
+    <button data-v="F">Femmes</button>
+  </div>
+  <span class="flabel">Distance</span>
+  <div class="seg" id="segDist">
+    <button data-v="1000" class="on">1000 m</button>
+    <button data-v="500">500 m</button>
+    <button data-v="2000">2000 m</button>
+    <button data-v="5000">5000 m</button>
+  </div>
+  <input class="search" id="searchBox" type="search" placeholder="🔍 Rechercher un rameur…">
+</div>
+
+<!-- ============ ONGLETS ============ -->
+<nav class="tabs">
+  <button class="tab on" data-view="best">🏆 Meilleurs temps</button>
+  <button class="tab" data-view="ranking">📋 Classement des rameurs</button>
+  <button class="tab" data-view="crew">👥 Équipages CFU</button>
+</nav>
+
+<!-- ============ VUE 1 : MEILLEURS TEMPS ============ -->
+<section class="view on" id="view-best">
+  <div class="kpis" id="kpisBest"></div>
+  <div class="podium" id="podium"></div>
+  <div class="card">
+    <h3 id="bestTableTitle">Meilleurs temps</h3>
+    <div class="tblwrap"><table id="bestTable"></table></div>
+  </div>
+  <div class="card">
+    <h3>Par saison (année par année)</h3>
+    <div class="tblwrap"><table id="perSeasonTable"></table></div>
+  </div>
+</section>
+
+<!-- ============ VUE 2 : CLASSEMENT DES RAMEURS ============ -->
+<section class="view" id="view-ranking">
+  <div class="kpis" id="kpisRank"></div>
+  <div class="card">
+    <h3>Classement — meilleur temps par rameur <span class="count-pill" id="rankCount"></span></h3>
+    <div class="tblwrap"><table id="rankTable"></table></div>
+  </div>
+</section>
+
+<!-- ============ VUE 3 : ÉQUIPAGES CFU ============ -->
+<section class="view" id="view-crew">
+  <div class="crew-grid">
+    <div class="crew-card">
+      <h3>Composition de l'équipage <span class="count-pill" id="crewSelCount">0 sélectionné</span></h3>
+      <div class="source-row" style="margin-bottom:8px">
+        <span class="flabel">Catégorie</span>
+        <select id="crewCat">
+          <option value="8+">8+ (huit)</option>
+          <option value="4-">4- (quatre de pointe)</option>
+          <option value="4x">4x (quadruple)</option>
+          <option value="4+">4+ (quatre avec barreur)</option>
+          <option value="2-">2- (deux de pointe)</option>
+          <option value="2x">2x (double)</option>
+          <option value="1x">1x (skiff)</option>
+        </select>
+        <button class="btn ghost small" id="btnCrewAll">Tout cocher</button>
+        <button class="btn ghost small" id="btnCrewNone">Décocher</button>
+      </div>
+      <div class="search" style="margin-top:4px"><input class="search" id="crewSearch" type="search" placeholder="🔍 Filtrer les rameurs…" style="width:100%;background:none;border:none"></div>
+      <div class="rowerlist" id="rowerList"></div>
+    </div>
+    <div>
+      <div class="crew-card" style="margin-bottom:18px">
+        <h3>Moyenne de l'équipage sélectionné</h3>
+        <div class="crew-summary" id="crewSummary"></div>
+        <div class="status-line" id="crewWarn"></div>
+        <div class="card" style="margin:12px 0 0">
+          <h3>Détail par saison</h3>
+          <div class="tblwrap"><table id="crewSeasonTable"></table></div>
+        </div>
+      </div>
+      <div class="crew-card">
+        <h3>Équipages enregistrés</h3>
+        <div class="source-row" style="margin-bottom:10px">
+          <input class="search" id="crewName" type="text" placeholder="Nom de l'équipage (ex : 8 CFU 2025)">
+          <button class="btn violet small" id="btnSaveCrew">💾 Enregistrer</button>
+        </div>
+        <div id="savedCrews"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p class="footer-note">Données : Google Sheets « TEMPS ERGO ESCP » · Page autonome, aucun serveur requis.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ==================================================================
+   CONFIGURATION — classeur Google Sheets et onglets (saisons)
+   ================================================================== */
+const SHEET_ID = '1RXUv6qcAZTz4lIgiW6vwUvEiyc3QKfNJ9QGXxigRzAQ';
+const SHEETS = [
+  {gid:'465996221',  saison:'2026-27'},
+  {gid:'792096868',  saison:'2025-26'},
+  {gid:'1472294139', saison:'2024-25'},
+  {gid:'1649448876', saison:'2023-24'},
+  {gid:'42399409',   saison:'2022-23'},
+  {gid:'739574234',  saison:'2021-22'},
+  {gid:'935105720',  saison:'2019-20'},
+  {gid:'1000271338', saison:'2018-19'},
+  {gid:'0',          saison:'2017-18'},
+  {gid:'380515989',  saison:'2016-17'},
+  {gid:'1285306402', saison:'2014-15'},
+  {gid:'2115716756', saison:'2012-13'},
+  {gid:'388201858',  saison:'2011-12'},
+  {gid:'1381082860', saison:'2010-11'},
+];
+const SAVED_KEY = 'ergo_saved_crews_v1';
+
+/* ==================================================================
+   ÉTAT
+   ================================================================== */
+const state = {
+  records: [],          // {saison, name, prenom, nom, sexe, distance, test, seconds, raw}
+  sheetStatus: {},      // saison -> 'ok' | 'fail'
+  sexe:'all', dist:'1000', search:'',
+  crewSel:new Set(), crewCat:'8+',
+  sort:{table:null, key:null, dir:1},
+};
+
+/* ==================================================================
+   PARSING DES TEMPS
+   Formats rencontrés : 3:07.4 · 3:11,3 · 3.13.4 · 03:08:06 (m:s:centi)
+   1:33.2 · 18:16 · plusieurs temps dans une cellule ("1:49.0, 1:45.0")
+   ================================================================== */
+const TIME_RE = /\d{1,2}[:.]\d{1,2}(?:[.,:]\d{1,2})?/g;
+
+function parseTimeCell(raw){
+  if(raw==null) return null;
+  const s = String(raw).replace(/\s+/g,' ').trim();
+  if(!s || /watt|cadence|rpm|réalisé|realise/i.test(s)) return null;
+  const tokens = s.match(TIME_RE);
+  if(!tokens) return null;
+  let best = null;
+  for(const t of tokens){
+    const parts = t.split(/[:.,]/).map(Number);
+    let sec = null;
+    if(parts.length===3){
+      const [m,ss,cc] = parts;
+      if(m<60 && ss<60) sec = m*60 + ss + cc/(cc<10?10:100);
+    } else if(parts.length===2){
+      const [m,ss] = parts;
+      if(m<60 && ss<60) sec = m*60 + ss;
+    }
+    if(sec!==null && (best===null || sec<best)) best = sec;
+  }
+  return best;
+}
+
+function fmtTime(sec){
+  if(sec==null || !isFinite(sec)) return '—';
+  const m = Math.floor(sec/60);
+  const s = sec - m*60;
+  const si = Math.floor(s);
+  const dec = Math.round((s-si)*10);
+  const ss = dec===10 ? si+1 : si;
+  const d  = dec===10 ? 0 : dec;
+  return m + ':' + String(ss).padStart(2,'0') + '.' + d;
+}
+
+/* ==================================================================
+   DÉTECTION DE DISTANCE DEPUIS L'INTITULÉ DE COLONNE
+   ================================================================== */
+function headerToDistance(h){
+  const s = h.toLowerCase();
+  if(/cadence|watt|rpm|progr|catégorie|categorie|nom|prénom|prenom|sexe|stage$|réalisé|realise|1er|2e|3e|4e|5e/.test(s)) return null;
+  if(/2000/.test(s)) return 2000;
+  if(/5000/.test(s)) return 5000;
+  if(/1000/.test(s)) return 1000;
+  if(/500/.test(s))  return 500;
+  if(/u.?row|meilleur temps/.test(s)) return 1000;
+  return null;
+}
+
+/* ==================================================================
+   CSV PARSER (gère guillemets, virgules, retours ligne, ; et \t)
+   ================================================================== */
+function parseCSV(text){
+  const delim = (()=>{ // détection simple du délimiteur sur la 1re ligne
+    const l = text.slice(0, text.indexOf('\n')>0 ? text.indexOf('\n') : 2000);
+    const c=(l.match(/,/g)||[]).length, sc=(l.match(/;/g)||[]).length, t=(l.match(/\t/g)||[]).length;
+    return t>c&&t>sc ? '\t' : (sc>c ? ';' : ',');
+  })();
+  const rows=[]; let row=[], cell='', inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else inQ=false; }
+      else cell+=ch;
+    } else {
+      if(ch==='"') inQ=true;
+      else if(ch===delim){ row.push(cell); cell=''; }
+      else if(ch==='\n'){ row.push(cell); cell=''; rows.push(row); row=[]; }
+      else if(ch==='\r'){ /* skip */ }
+      else cell+=ch;
+    }
+  }
+  if(cell!=='' || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/* ==================================================================
+   TRANSFORMATION D'UN ONGLET EN ENREGISTREMENTS
+   ================================================================== */
+function rowsToRecords(rows, saison){
+  // Trouver la ligne d'en-tête (contient prénom / nom / sexe)
+  let hIdx = -1;
+  for(let i=0;i<Math.min(rows.length,8);i++){
+    if(rows[i].some(c=>/pr[ée]nom|nom|sexe|rameur/i.test(c||''))){ hIdx=i; break; }
+  }
+  if(hIdx<0) return [];
+  const headers = rows[hIdx].map(c=>(c||'').trim());
+  const cols = [];
+  let prenomCol=-1, nomCol=-1, sexeCol=-1, catCol=-1;
+  headers.forEach((h,j)=>{
+    const hl=h.toLowerCase();
+    if(/pr[ée]nom/.test(hl) && prenomCol<0) prenomCol=j;
+    else if(/(^|[^é])nom/.test(hl) && !/pr[ée]nom/.test(hl) && nomCol<0) nomCol=j;
+    else if(/sexe/.test(hl) && sexeCol<0) sexeCol=j;
+    else if(/cat[ée]gorie/.test(hl) && catCol<0) catCol=j;
+    else {
+      const d = headerToDistance(h);
+      if(d) cols.push({idx:j, dist:d, label:h});
+    }
+  });
+  // Anciens formats sans colonne Nom/Prénom (ex : 2010-11) :
+  // combiner les premières colonnes texte situées avant la 1re colonne de temps.
+  let nameFallback=[];
+  if(prenomCol<0 && nomCol<0){
+    const firstTime=Math.min(...cols.map(c=>c.idx), Infinity);
+    for(let j=0;j<firstTime && nameFallback.length<2;j++){
+      const hl=(headers[j]||'').toLowerCase();
+      if(!hl || /rameur|nom/.test(hl)) nameFallback.push(j);
+    }
+  }
+  const out=[];
+  for(let i=hIdx+1;i<rows.length;i++){
+    const r = rows[i];
+    if(!r || !r.some(c=>(c||'').trim())) continue;
+    const prenom=(prenomCol>=0?(r[prenomCol]||''):'').trim();
+    const nom=(nomCol>=0?(r[nomCol]||''):'').trim();
+    let name=(prenom+' '+nom).replace(/\s+/g,' ').trim();
+    if(!name && nameFallback.length){
+      name=nameFallback.map(j=>(r[j]||'').trim()).filter(Boolean).join(' ').replace(/\s+/g,' ');
+    }
+    if(!name) continue;
+    const categorie=catCol>=0?(r[catCol]||'').trim():'';
+    const sexeRaw=(sexeCol>=0?(r[sexeCol]||''):'').trim().toUpperCase();
+    const sexe = sexeRaw.startsWith('F') ? 'F' : (sexeRaw.startsWith('H')||sexeRaw.startsWith('M') ? 'H' : '?');
+    for(const c of cols){
+      const sec = parseTimeCell(r[c.idx]);
+      if(sec!=null){
+        out.push({saison, name, prenom, nom, sexe, categorie, distance:c.dist, test:c.label, seconds:sec, raw:(r[c.idx]||'').trim()});
+      }
+    }
+  }
+  return out;
+}
+
+/* ==================================================================
+   CHARGEMENT GOOGLE SHEETS
+   ================================================================== */
+function exportUrl(gid){ return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`; }
+function gvizUrl(gid){ return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${gid}`; }
+
+function fetchExportCSV(gid){
+  return fetch(exportUrl(gid), {redirect:'follow'}).then(r=>{
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.text();
+  });
+}
+
+// Repli sans CORS : injection <script> de la Visualisation API (JSONP)
+function gvizJSONP(gid){
+  return new Promise((resolve,reject)=>{
+    const cb='gvizcb_'+Math.floor(Math.random()*1e9);
+    const s=document.createElement('script');
+    const timer=setTimeout(()=>{cleanup();reject(new Error('timeout'));},12000);
+    function cleanup(){clearTimeout(timer);delete window[cb];s.remove();}
+    window[cb]=(json)=>{
+      try{
+        if(json.status!=='ok') throw new Error('gviz status '+json.status);
+        const cols=json.table.cols.map(c=>(c&&c.label)||'');
+        let rows=json.table.rows.map(r=>(r.c||[]).map(c=>(c&&c.v)!=null?String(c.v):''));
+        if(cols.every(c=>!c) && rows.length) rows=[rows[0],...rows.slice(1)]; // en-têtes en 1re ligne de données
+        else rows=[cols,...rows];
+        resolve(rows);
+      }catch(e){reject(e);} finally{cleanup();}
+    };
+    s.src=gvizUrl(gid)+'&responseHandler='+cb;
+    s.onerror=()=>{cleanup();reject(new Error('network'));};
+    document.head.appendChild(s);
+  });
+}
+
+async function loadSheetSeason(sheet){
+  let rows=null;
+  try{ rows = parseCSV(await fetchExportCSV(sheet.gid)); }
+  catch(e){ rows = await gvizJSONP(sheet.gid); }
+  return rowsToRecords(rows, sheet.saison);
+}
+
+async function loadAllSheets(){
+  const btn=document.getElementById('btnLoadSheet');
+  const prog=document.getElementById('progress');
+  const bar=prog.firstElementChild;
+  const st=document.getElementById('statusLine');
+  btn.disabled=true;
+  prog.classList.add('show');
+  state.sheetStatus={};
+  let done=0, ok=0;
+  renderSeasonChips();
+  const results = await Promise.all(SHEETS.map(async sh=>{
+    try{
+      const recs = await loadSheetSeason(sh);
+      state.sheetStatus[sh.saison]= recs.length? 'ok':'empty';
+      if(recs.length) ok++;
+      return recs;
+    }catch(e){
+      state.sheetStatus[sh.saison]='fail';
+      return [];
+    }finally{
+      done++;
+      bar.style.width=Math.round(done/SHEETS.length*100)+'%';
+      renderSeasonChips();
+      st.textContent=`Chargement… ${done}/${SHEETS.length} saisons`;
+    }
+  }));
+  state.records = results.flat();
+  btn.disabled=false;
+  setTimeout(()=>prog.classList.remove('show'),600);
+  if(state.records.length===0){
+    st.textContent="Impossible de charger depuis Google Sheets (blocage réseau). Utilisez « Importer un fichier CSV ».";
+    st.classList.add('err');
+  }else{
+    st.classList.remove('err');
+    st.textContent=`✔ ${state.records.length} temps chargés sur ${ok} saison(s).`;
+    renderSeasonChips();
+    renderAll();
+    toast(`✔ ${state.records.length} temps chargés`);
+  }
+}
+
+/* ==================================================================
+   IMPORT FICHIER LOCAL
+   ================================================================== */
+function handleFile(f){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const saison = f.name.replace(/\.[^.]+$/,'');
+      const recs = rowsToRecords(parseCSV(reader.result), saison);
+      if(!recs.length){ setStatus('Aucun temps exploitable trouvé dans ce fichier.', true); return; }
+      state.records = state.records.filter(r=>r.saison!==saison).concat(recs);
+      state.sheetStatus[saison]='ok';
+      renderSeasonChips();
+      renderAll();
+      setStatus(`✔ ${recs.length} temps importés (saison « ${saison} »).`, false);
+      toast(`✔ ${recs.length} temps importés`);
+    }catch(e){ setStatus('Erreur de lecture du fichier : '+e.message, true); }
+  };
+  reader.readAsText(f);
+}
+
+function setStatus(msg, isErr){
+  const st=document.getElementById('statusLine');
+  st.textContent=msg; st.classList.toggle('err', !!isErr);
+}
+
+/* ==================================================================
+   AGRÉGATIONS
+   ================================================================== */
+function filtered(){
+  return state.records.filter(r=>
+    (state.sexe==='all' || r.sexe===state.sexe) &&
+    r.distance===+state.dist &&
+    (!state.search || r.name.toLowerCase().includes(state.search.toLowerCase()))
+  );
+}
+function bestPerRower(recs){
+  const m=new Map();
+  for(const r of recs){
+    const cur=m.get(r.name);
+    if(!cur || r.seconds<cur.seconds) m.set(r.name, r);
+  }
+  return m;
+}
+function seasonList(){
+  const set=[...new Set(state.records.map(r=>r.saison))];
+  return set.sort().reverse();
+}
+
+/* ==================================================================
+   RENDU
+   ================================================================== */
+function renderSeasonChips(){
+  const box=document.getElementById('seasonChips');
+  box.innerHTML='';
+  const seasons = seasonList();
+  const shown = seasons.length ? seasons : SHEETS.map(s=>s.saison).reverse();
+  for(const s of shown){
+    const stt=state.sheetStatus[s];
+    const n=state.records.filter(r=>r.saison===s).length;
+    const el=document.createElement('span');
+    el.className='chip'+(stt==='fail'?' err':'');
+    el.innerHTML = stt==='ok'||n ? `<span class="dot"></span>${s} <span class="n">${n}</span>`
+                 : stt==='fail' ? `<span class="dot fail"></span>${s} (échec)`
+                 : `${s} <span class="n">—</span>`;
+    el.title = stt==='fail' ? 'Chargement impossible — importez un CSV' : 'Saison chargée';
+    box.appendChild(el);
+  }
+}
+
+function kpiHTML(lab,val,sub){ return `<div class="kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub||''}</div></div>`; }
+
+function renderBest(){
+  const recs=filtered().slice();
+  document.getElementById('bestTableTitle').textContent =
+    `Meilleurs temps ${state.dist} m — ${state.sexe==='all'?'tous':(state.sexe==='H'?'hommes':'femmes')} (toutes saisons confondues)`;
+  if(!recs.length){ emptyState(['podium','bestTable','perSeasonTable','kpisBest']); return; }
+  const ranking=[...bestPerRower(recs).values()].sort((a,b)=>a.seconds-b.seconds);
+
+  document.getElementById('kpisBest').innerHTML=
+    kpiHTML('Meilleur temps', fmtTime(ranking[0].seconds), ranking[0].name)+
+    kpiHTML('Médiane', fmtTime(median(ranking.map(r=>r.seconds))), 'par rameur')+
+    kpiHTML('Rameurs classés', ranking.length, `sur ${new Set(recs.map(r=>r.name)).size}`)+
+    kpiHTML('Temps mesurés', recs.length, 'toutes saisons');
+
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('podium').innerHTML=ranking.slice(0,3).map((r,i)=>`
+    <div class="pod p${i+1}">
+      <div class="medal">${medals[i]}</div>
+      <div class="name">${esc(r.name)}</div>
+      <div class="time">${fmtTime(r.seconds)}</div>
+      <div class="meta">${esc(r.saison)} · ${esc(r.test||'')}</div>
+    </div>`).join('');
+
+  // Tableau complet (50 premiers)
+  const rows=ranking.slice(0,50).map((r,i)=>`
+    <tr><td><span class="rank ${i<3?'m'+(i+1):''}">${i+1}</span></td>
+    <td><strong>${esc(r.name)}</strong></td>
+    <td><span class="tag ${r.sexe==='F'?'f':(r.sexe==='H'?'h':'')}">${r.sexe==='?'?'—':r.sexe}</span></td>
+    <td class="num">${fmtTime(r.seconds)}</td>
+    <td>${esc(r.saison)}</td>
+    <td>${esc(r.test||'—')}</td>
+    <td>${barHTML(r.seconds, ranking[ranking.length-1].seconds, ranking[0].seconds)}</td></tr>`).join('');
+  document.getElementById('bestTable').innerHTML=
+    `<thead><tr><th>#</th><th>Rameur</th><th>Sexe</th><th>Temps</th><th>Saison</th><th>Test</th><th style="min-width:140px">Niveau relatif</th></tr></thead><tbody>${rows}</tbody>`;
+
+  // Par saison : top 3 de chaque saison
+  const perSeason=seasonList().map(s=>{
+    const sr=[...bestPerRower(recs.filter(r=>r.saison===s)).values()].sort((a,b)=>a.seconds-b.seconds).slice(0,3);
+    return {s, top:sr};
+  }).filter(x=>x.top.length);
+  document.getElementById('perSeasonTable').innerHTML=
+    `<thead><tr><th>Saison</th><th>🥇 Meilleur temps</th><th>🥈</th><th>🥉</th></tr></thead><tbody>`+
+    perSeason.map(x=>`<tr><td><strong>${esc(x.s)}</strong></td>`+
+      [0,1,2].map(i=>x.top[i]?`<td class="num">${fmtTime(x.top[i].seconds)} <small style="color:var(--muted)">${esc(x.top[i].name)}</small></td>`:'<td>—</td>').join('')+
+      `</tr>`).join('')+'</tbody>';
+}
+
+function renderRanking(){
+  const recs=filtered();
+  const bp=bestPerRower(recs);
+  const rows=[...bp.values()];
+  document.getElementById('rankCount').textContent=rows.length+' rameurs';
+  if(!rows.length){ emptyState(['rankTable','kpisRank']); return; }
+  rows.sort((a,b)=>a.seconds-b.seconds);
+  const fastest=rows[0].seconds, slowest=rows[rows.length-1].seconds;
+
+  document.getElementById('kpisRank').innerHTML=
+    kpiHTML('Rameurs', rows.length, `${state.dist} m · ${state.sexe==='all'?'tous sexes':(state.sexe==='H'?'hommes':'femmes')}`)+
+    kpiHTML('Écart 1er → dernier', fmtTime(slowest-fastest), '')+
+    kpiHTML('Meilleur', fmtTime(fastest), rows[0].name)+
+    kpiHTML('Moyenne du top 10', fmtTime(avg(rows.slice(0,10).map(r=>r.seconds))), '');
+
+  // détail par rameur : nb tests, saisons, progression
+  const detail=recs.reduce((m,r)=>{
+    (m[r.name]=m[r.name]||[]).push(r); return m;
+  },{});
+  const html=rows.map((r,i)=>{
+    const d=detail[r.name]||[];
+    const seasons=[...new Set(d.map(x=>x.saison))].sort();
+    const first=d.reduce((a,b)=>a.saison<b.saison?a:b);
+    const prog=first.seconds - r.seconds;
+    return `<tr>
+      <td><span class="rank ${i<3?'m'+(i+1):''}">${i+1}</span></td>
+      <td><strong>${esc(r.name)}</strong>${r.categorie?` <span class="tag">${esc(r.categorie)}</span>`:''}</td>
+      <td><span class="tag ${r.sexe==='F'?'f':(r.sexe==='H'?'h':'')}">${r.sexe==='?'?'—':r.sexe}</span></td>
+      <td class="num">${fmtTime(r.seconds)}</td>
+      <td class="num" style="color:var(--muted)">${d.length}</td>
+      <td style="font-size:.78rem;color:var(--muted)">${seasons.join(', ')}</td>
+      <td class="num" style="color:${prog>0.05?'var(--good)':'var(--muted)'}">${prog>0.05?'▼ −'+fmtTime(prog):'—'}</td>
+      <td>${barHTML(r.seconds, slowest, fastest)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('rankTable').innerHTML=
+    `<thead><tr><th>#</th><th>Rameur</th><th>Sexe</th><th>Meilleur temps</th><th>Tests</th><th>Saisons</th><th>Progression</th><th style="min-width:140px">Niveau</th></tr></thead><tbody>${html}</tbody>`;
+}
+
+/* ---------- Vue équipages CFU ---------- */
+function crewPool(){
+  const dist=1000; // référence : meilleur 1000 m
+  const recs=state.records.filter(r=>
+    r.distance===dist &&
+    (state.sexe==='all' ? true : r.sexe===state.sexe) && r.sexe!=='?');
+  return bestPerRower(recs);
+}
+function renderCrew(){
+  const pool=crewPool();
+  const list=[...pool.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const q=(document.getElementById('crewSearch').value||'').toLowerCase();
+  const box=document.getElementById('rowerList');
+  box.innerHTML='';
+  for(const [name,r] of list){
+    if(q && !name.toLowerCase().includes(q)) continue;
+    const sel=state.crewSel.has(name);
+    const el=document.createElement('label');
+    el.className='rower-item'+(sel?' sel':'');
+    el.innerHTML=`<input type="checkbox" ${sel?'checked':''}>
+      <span class="nm"><span>${esc(name)}</span><small>${esc(r.saison)} · ${esc(r.test||'')}</small></span>
+      <span class="bt">${fmtTime(r.seconds)}</span>`;
+    el.querySelector('input').addEventListener('change',e=>{
+      e.target.checked? state.crewSel.add(name) : state.crewSel.delete(name);
+      renderCrew();
+    });
+    box.appendChild(el);
+  }
+  document.getElementById('crewSelCount').textContent=state.crewSel.size+' sélectionné'+(state.crewSel.size>1?'s':'');
+
+  // Moyennes
+  const sel=[...state.crewSel].map(n=>pool.get(n)).filter(Boolean);
+  const summary=document.getElementById('crewSummary');
+  const warn=document.getElementById('crewWarn');
+  if(!sel.length){
+    summary.innerHTML=`<div class="empty" style="padding:20px">Cochez des rameurs pour calculer la moyenne de l'équipage.</div>`;
+    warn.textContent=''; renderCrewSeasonTable([]); return;
+  }
+  const secs=sel.map(r=>r.seconds);
+  const mean=avg(secs), med=median(secs), sd=Math.sqrt(avg(secs.map(s=>(s-mean)**2)));
+  const split500=mean/2;
+  const sizeCat={'1x':1,'2-':2,'2x':2,'4-':4,'4x':4,'4+':4,'8+':8}[state.crewCat]||0;
+  summary.innerHTML=
+    kpiHTML('Moyenne 1000 m', fmtTime(mean), state.crewCat)+
+    kpiHTML('Médiane', fmtTime(med),'')+
+    kpiHTML('Homogénéité (±)', '±'+fmtTime(sd), sd<3?'équipage homogène':'hétérogène')+
+    kpiHTML('Split moyen 500 m', fmtTime(split500),'projection');
+  warn.className='status-line'+(sizeCat&&sel.length!==sizeCat?' err':'');
+  warn.textContent=sizeCat
+    ? (sel.length===sizeCat ? `✔ Effectif conforme au ${state.crewCat} (${sizeCat} rameurs).`
+                            : `⚠ ${sel.length} rameur(s) sélectionné(s) pour un ${state.crewCat} (${sizeCat} attendus).`)
+    : '';
+
+  // Détail par saison : moyenne des meilleurs 1000 m des sélectionnés, saison par saison
+  const rows=seasonList().map(s=>{
+    const vals=[...state.crewSel].map(n=>{
+      const recs=state.records.filter(r=>r.saison===s && r.name===n && r.distance===1000);
+      return recs.length? Math.min(...recs.map(r=>r.seconds)) : null;
+    }).filter(v=>v!=null);
+    return {s, mean:vals.length?avg(vals):null, n:vals.length};
+  }).filter(x=>x.mean!=null);
+  renderCrewSeasonTable(rows);
+}
+function renderCrewSeasonTable(rows){
+  document.getElementById('crewSeasonTable').innerHTML = rows.length?
+    `<thead><tr><th>Saison</th><th>Moyenne 1000 m</th><th>Rameurs présents</th></tr></thead><tbody>`+
+    rows.map(x=>`<tr><td>${esc(x.s)}</td><td class="num">${fmtTime(x.mean)}</td><td class="num">${x.n}</td></tr>`).join('')+'</tbody>'
+    : `<tbody><tr><td class="empty">Aucune donnée — sélectionnez des rameurs.</td></tr></tbody>`;
+}
+
+/* ---------- Équipages sauvegardés (localStorage) ---------- */
+function savedCrews(){ try{return JSON.parse(localStorage.getItem(SAVED_KEY))||[];}catch(e){return[];} }
+function persistCrews(c){ localStorage.setItem(SAVED_KEY, JSON.stringify(c)); }
+function renderSavedCrews(){
+  const box=document.getElementById('savedCrews');
+  const crews=savedCrews();
+  if(!crews.length){ box.innerHTML='<div class="empty" style="padding:14px">Aucun équipage enregistré.</div>'; return; }
+  box.innerHTML='';
+  for(const c of crews){
+    const pool=crewPool();
+    const secs=c.members.map(n=>pool.get(n)).filter(Boolean).map(r=>r.seconds);
+    const el=document.createElement('div');
+    el.className='saved-crew';
+    el.innerHTML=`<span class="cat">${esc(c.cat)}</span>
+      <span>${esc(c.name)} <small style="color:var(--muted)">(${c.members.length} rameurs)</small></span>
+      <span class="avg">${secs.length?fmtTime(avg(secs)):'—'}</span>
+      <button title="Supprimer">🗑</button>`;
+    el.querySelector('button').addEventListener('click',()=>{persistCrews(savedCrews().filter(x=>x.id!==c.id));renderSavedCrews();});
+    el.addEventListener('click',e=>{
+      if(e.target.tagName==='BUTTON') return;
+      state.crewSel=new Set(c.members); state.crewCat=c.cat;
+      document.getElementById('crewCat').value=c.cat;
+      renderCrew(); toast('Équipage « '+c.name+' » rechargé');
+    });
+    box.appendChild(el);
+  }
+}
+
+/* ---------- utilitaires de rendu ---------- */
+function barHTML(sec, slowest, fastest){
+  const span=slowest-fastest||1;
+  const pct=Math.max(6, Math.round(100-(sec-fastest)/span*100));
+  return `<div class="bar" style="width:${pct}%"></div>`;
+}
+function emptyState(ids){
+  for(const id of ids){
+    const el=document.getElementById(id);
+    if(!el) continue;
+    if(el.classList.contains('kpi')||id.includes('kpi')) el.innerHTML='';
+    else if(el.tagName==='TABLE'||id==='podium') el.innerHTML=`<tbody><tr><td class="empty">Aucune donnée pour ces filtres.</td></tr></tbody>`;
+  }
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function avg(a){ return a.reduce((x,y)=>x+y,0)/a.length; }
+function median(a){ const s=[...a].sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function renderAll(){ renderBest(); renderRanking(); renderCrew(); renderSavedCrews(); renderSeasonChips(); }
+
+/* ==================================================================
+   ÉVÉNEMENTS
+   ================================================================== */
+document.getElementById('btnLoadSheet').addEventListener('click', loadAllSheets);
+document.getElementById('btnUpload').addEventListener('click',()=>document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change',e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); e.target.value=''; });
+document.getElementById('btnClear').addEventListener('click',()=>{
+  state.records=[]; state.sheetStatus={}; state.crewSel.clear();
+  renderSeasonChips(); renderAll(); setStatus('Données vidées.', false);
+});
+
+document.querySelectorAll('.seg').forEach(seg=>{
+  seg.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    if(seg.id==='segSexe') state.sexe=b.dataset.v;
+    if(seg.id==='segDist') state.dist=b.dataset.v;
+    renderBest(); renderRanking(); renderCrew();
+  });
+});
+document.getElementById('searchBox').addEventListener('input',e=>{
+  state.search=e.target.value.trim();
+  renderBest(); renderRanking();
+});
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    document.getElementById('view-'+t.dataset.view).classList.add('on');
+  });
+});
+document.getElementById('crewCat').addEventListener('change',e=>{ state.crewCat=e.target.value; renderCrew(); });
+document.getElementById('crewSearch').addEventListener('input',()=>renderCrew());
+document.getElementById('btnCrewAll').addEventListener('click',()=>{
+  const pool=crewPool();
+  const q=(document.getElementById('crewSearch').value||'').toLowerCase();
+  for(const [name] of pool) if(!q||name.toLowerCase().includes(q)) state.crewSel.add(name);
+  renderCrew();
+});
+document.getElementById('btnCrewNone').addEventListener('click',()=>{ state.crewSel.clear(); renderCrew(); });
+document.getElementById('btnSaveCrew').addEventListener('click',()=>{
+  const name=document.getElementById('crewName').value.trim()||('Équipage '+state.crewCat);
+  if(!state.crewSel.size){ toast('Cochez d\'abord des rameurs.'); return; }
+  const crews=savedCrews();
+  crews.unshift({id:Date.now(), name, cat:state.crewCat, members:[...state.crewSel]});
+  persistCrews(crews);
+  document.getElementById('crewName').value='';
+  renderSavedCrews(); toast('💾 Équipage enregistré');
+});
+
+/* Auto-chargement au démarrage */
+window.addEventListener('DOMContentLoaded',()=>{ renderSeasonChips(); loadAllSheets(); });
+</script>
+</body>
+</html>
