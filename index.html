@@ -294,6 +294,7 @@ select option{background:#131f36}
   <button class="tab on" data-view="best">🏆 Meilleurs temps</button>
   <button class="tab" data-view="ranking">📋 Classement des rameurs</button>
   <button class="tab" data-view="crew">👥 Équipages CFU</button>
+  <button class="tab" data-view="boats">🚤 Bateaux du sheet</button>
 </nav>
 
 <!-- ============ VUE 1 : MEILLEURS TEMPS ============ -->
@@ -360,6 +361,36 @@ select option{background:#131f36}
         <div id="savedCrews"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ============ VUE 4 : BATEAUX DU SHEET ============ -->
+<section class="view" id="view-boats">
+  <div class="crew-card" style="margin-bottom:18px">
+    <h3>Temps moyen d'un équipage du sheet</h3>
+    <div class="source-row">
+      <span class="flabel">Saison</span>
+      <select id="boatSeason"></select>
+      <span class="flabel">Bateau</span>
+      <select id="boatSelect"></select>
+    </div>
+    <div class="status-line" id="boatNone" style="margin-top:8px"></div>
+  </div>
+  <div class="kpis" id="boatKpis"></div>
+  <div class="card">
+    <h3 id="boatTitle">Composition</h3>
+    <div class="tblwrap"><table id="boatTable"></table></div>
+  </div>
+  <div class="crew-card" style="margin-bottom:14px">
+    <div class="source-row">
+      <h3 style="margin:0">Classement des équipages, année par année</h3>
+      <label style="font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="boatCompleteOnly" style="accent-color:var(--accent)"> complets seulement
+      </label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tblwrap"><table id="boatRankTable"></table></div>
   </div>
 </section>
 
@@ -498,13 +529,14 @@ function rowsToRecords(rows, saison){
   if(hIdx<0) return [];
   const headers = rows[hIdx].map(c=>(c||'').trim());
   const cols = [];
-  let prenomCol=-1, nomCol=-1, sexeCol=-1, catCol=-1;
+  let prenomCol=-1, nomCol=-1, sexeCol=-1, catCol=-1, boatCol=-1;
   headers.forEach((h,j)=>{
     const hl=h.toLowerCase();
     if(/pr[ée]nom/.test(hl) && prenomCol<0) prenomCol=j;
     else if(/(^|[^é])nom/.test(hl) && !/pr[ée]nom/.test(hl) && nomCol<0) nomCol=j;
     else if(/sexe/.test(hl) && sexeCol<0) sexeCol=j;
     else if(/cat[ée]gorie/.test(hl) && catCol<0) catCol=j;
+    else if(/bateau|boat|crew|[ée]quipage/.test(hl) && boatCol<0) boatCol=j;
     else {
       const d = headerToDistance(h);
       if(d) cols.push({idx:j, dist:d, label:h});
@@ -532,12 +564,13 @@ function rowsToRecords(rows, saison){
     }
     if(!name) continue;
     const categorie=catCol>=0?(r[catCol]||'').trim():'';
+    const boat=boatCol>=0?(r[boatCol]||'').trim():'';
     const sexeRaw=(sexeCol>=0?(r[sexeCol]||''):'').trim().toUpperCase();
     const sexe = sexeRaw.startsWith('F') ? 'F' : (sexeRaw.startsWith('H')||sexeRaw.startsWith('M') ? 'H' : '?');
     for(const c of cols){
       const sec = parseTimeCell(r[c.idx]);
       if(sec!=null){
-        out.push({saison, name, prenom, nom, sexe, categorie, distance:c.dist, test:c.label, seconds:sec, raw:(r[c.idx]||'').trim()});
+        out.push({saison, name, prenom, nom, sexe, categorie, boat, distance:c.dist, test:c.label, seconds:sec, raw:(r[c.idx]||'').trim()});
       }
     }
   }
@@ -724,7 +757,7 @@ function renderSeasonChips(){
       }
       const valid=new Set(state.records.filter(r=>seasonActive(r.saison)&&r.distance===1000).map(r=>r.name));
       for(const n of [...state.crewSel]) if(!valid.has(n)) state.crewSel.delete(n);
-      renderSeasonChips(); renderBest(); renderRanking(); renderCrew();
+      renderSeasonChips(); renderBest(); renderRanking(); renderCrew(); renderBoats();
     });
     box.appendChild(el);
   }
@@ -916,6 +949,101 @@ function renderSavedCrews(){
   }
 }
 
+/* ---------- Vue bateaux du sheet ---------- */
+let boatSel={season:null, boat:null};
+
+function expectedSize(boat){
+  const m=String(boat).match(/^\s*(\d+)\s*[+xX\-]/);
+  return m? +m[1] : null;
+}
+function boatGroups(){
+  const map=new Map();
+  for(const r of state.records){
+    if(!r.boat || !seasonActive(r.saison) || r.distance!==1000) continue;
+    const key=r.saison+'||'+r.boat;
+    if(!map.has(key)) map.set(key,{saison:r.saison, boat:r.boat, members:new Map()});
+    const mm=map.get(key).members;
+    const cur=mm.get(r.name);
+    if(!cur || r.seconds<cur.seconds) mm.set(r.name,{name:r.name, seconds:r.seconds, test:r.test, sexe:r.sexe});
+  }
+  return [...map.values()].map(g=>{
+    const arr=[...g.members.values()].sort((a,b)=>a.seconds-b.seconds);
+    const secs=arr.map(m=>m.seconds);
+    const mean=avg(secs);
+    return {...g, key:g.saison+'||'+g.boat, members:arr, mean, size:arr.length, expected:expectedSize(g.boat)};
+  });
+}
+function renderBoats(){
+  const groups=boatGroups();
+  const selS=document.getElementById('boatSeason');
+  const selB=document.getElementById('boatSelect');
+  const none=document.getElementById('boatNone');
+  if(!groups.length){
+    selS.innerHTML=''; selB.innerHTML='';
+    none.textContent="Aucune colonne « Bateau » renseignée dans les saisons sélectionnées (ou aucune saison active).";
+    document.getElementById('boatKpis').innerHTML='';
+    document.getElementById('boatTitle').textContent='Composition';
+    document.getElementById('boatTable').innerHTML='<tbody><tr><td class="empty">—</td></tr></tbody>';
+    renderBoatRank(groups);
+    return;
+  }
+  none.textContent='';
+  const seasons=[...new Set(groups.map(g=>g.saison))].sort().reverse();
+  if(!boatSel.season || !seasons.includes(boatSel.season)) boatSel.season=seasons[0];
+  const boats=[...new Set(groups.filter(g=>g.saison===boatSel.season).map(g=>g.boat))].sort();
+  if(!boatSel.boat || !boats.includes(boatSel.boat)) boatSel.boat=boats[0];
+  selS.innerHTML=seasons.map(s=>`<option value="${esc(s)}" ${s===boatSel.season?'selected':''}>${esc(s)}</option>`).join('');
+  selB.innerHTML=boats.map(b=>`<option value="${esc(b)}" ${b===boatSel.boat?'selected':''}>${esc(b)}</option>`).join('');
+
+  const g=groups.find(x=>x.saison===boatSel.season && x.boat===boatSel.boat);
+  const complete=g.expected? (g.size>=g.expected) : null;
+  document.getElementById('boatKpis').innerHTML=
+    kpiHTML('Moyenne 1000 m', fmtTime(g.mean), esc(g.boat))+
+    kpiHTML('Effectif', g.size+(g.expected?'/'+g.expected:''), complete===null?'taille inconnue':(complete?'équipage complet':'incomplet'))+
+    kpiHTML('Meilleur rameur', fmtTime(g.members[0].seconds), esc(g.members[0].name))+
+    kpiHTML('Homogénéité (±)', '±'+fmtTime(Math.sqrt(avg(g.members.map(m=>(m.seconds-g.mean)**2)))), 'dispersion interne');
+  document.getElementById('boatTitle').textContent=`Composition — ${g.boat} (${g.saison})`;
+  document.getElementById('boatTable').innerHTML=
+    `<thead><tr><th>#</th><th>Rameur</th><th>Sexe</th><th>Meilleur 1000 m</th><th>Test</th><th>Écart à la moyenne</th></tr></thead><tbody>`+
+    g.members.map((m,i)=>`<tr>
+      <td><span class="rank ${i<3?'m'+(i+1):''}">${i+1}</span></td>
+      <td><strong>${esc(m.name)}</strong></td>
+      <td><span class="tag ${m.sexe==='F'?'f':(m.sexe==='H'?'h':'')}">${m.sexe==='?'?'—':m.sexe}</span></td>
+      <td class="num">${fmtTime(m.seconds)}</td>
+      <td>${esc(m.test||'—')}</td>
+      <td class="num" style="color:var(--muted)">${m.seconds-g.mean>=0?'+':'−'}${fmtTime(Math.abs(m.seconds-g.mean))}</td>
+    </tr>`).join('')+'</tbody>';
+  renderBoatRank(groups);
+}
+function renderBoatRank(groups){
+  const onlyComplete=document.getElementById('boatCompleteOnly').checked;
+  const list=groups.filter(g=>!onlyComplete || !g.expected || g.size>=g.expected);
+  const bySeason=new Map();
+  for(const g of list){
+    if(!bySeason.has(g.saison)) bySeason.set(g.saison,[]);
+    bySeason.get(g.saison).push(g);
+  }
+  for(const arr of bySeason.values()){
+    arr.sort((a,b)=>a.mean-b.mean).forEach((g,i)=>{ g._rank=i+1; });
+  }
+  list.sort((a,b)=> b.saison.localeCompare(a.saison) || a.mean-b.mean);
+  document.getElementById('boatRankTable').innerHTML = list.length?
+    `<thead><tr><th>Saison</th><th>Rang</th><th>Bateau</th><th>Effectif</th><th>Moyenne 1000 m</th><th>Meilleur</th><th>Statut</th></tr></thead><tbody>`+
+    list.map(g=>{
+      const complete=g.expected? (g.size>=g.expected):null;
+      return `<tr>
+        <td>${esc(g.saison)}</td>
+        <td><span class="rank ${g._rank<=3?'m'+g._rank:''}">${g._rank}</span></td>
+        <td><strong>${esc(g.boat)}</strong></td>
+        <td class="num">${g.size}${g.expected?'/'+g.expected:''}</td>
+        <td class="num">${fmtTime(g.mean)}</td>
+        <td class="num" style="color:var(--muted)">${fmtTime(g.members[0].seconds)}</td>
+        <td>${complete===null?'<span class="tag">taille ?</span>':(complete?'<span class="tag h">complet</span>':'<span class="tag f">incomplet</span>')}</td>
+      </tr>`;
+    }).join('')+'</tbody>'
+    : '<tbody><tr><td class="empty">Aucun équipage.</td></tr></tbody>';
+}
+
 /* ---------- utilitaires de rendu ---------- */
 function barHTML(sec, slowest, fastest){
   const span=slowest-fastest||1;
@@ -938,7 +1066,7 @@ function toast(msg){
   t.textContent=msg; t.classList.add('show');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600);
 }
-function renderAll(){ renderBest(); renderRanking(); renderCrew(); renderSavedCrews(); renderSeasonChips(); }
+function renderAll(){ renderBest(); renderRanking(); renderCrew(); renderBoats(); renderSavedCrews(); renderSeasonChips(); }
 
 /* ==================================================================
    ÉVÉNEMENTS
@@ -974,6 +1102,9 @@ document.querySelectorAll('.tab').forEach(t=>{
   });
 });
 document.getElementById('crewCat').addEventListener('change',e=>{ state.crewCat=e.target.value; renderCrew(); });
+document.getElementById('boatSeason').addEventListener('change',e=>{ boatSel.season=e.target.value; boatSel.boat=null; renderBoats(); });
+document.getElementById('boatSelect').addEventListener('change',e=>{ boatSel.boat=e.target.value; renderBoats(); });
+document.getElementById('boatCompleteOnly').addEventListener('change',()=>renderBoats());
 document.getElementById('crewSearch').addEventListener('input',()=>renderCrew());
 document.getElementById('btnCrewAll').addEventListener('click',()=>{
   const pool=crewPool();
