@@ -383,7 +383,7 @@ select option{background:#131f36}
   </div>
   <div class="crew-card" style="margin-bottom:14px">
     <div class="source-row">
-      <h3 style="margin:0">Classement des équipages, année par année</h3>
+      <h3 style="margin:0">Classement des équipages par catégorie</h3>
       <label style="font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="boatCompleteOnly" style="accent-color:var(--accent)"> complets seulement
       </label>
@@ -1015,32 +1015,61 @@ function renderBoats(){
     </tr>`).join('')+'</tbody>';
   renderBoatRank(groups);
 }
+function parseBoatLabel(boat){
+  const m=String(boat).trim().match(/^(\d+)\s*([+xX\-])\s*(\d*)\s*([HF])?$/i);
+  if(!m) return {cat:String(boat).trim().toUpperCase(), sexe:null};
+  return {cat:m[1]+m[2], sexe:m[4]?m[4].toUpperCase():null};
+}
 function renderBoatRank(groups){
   const onlyComplete=document.getElementById('boatCompleteOnly').checked;
   const list=groups.filter(g=>!onlyComplete || !g.expected || g.size>=g.expected);
-  const bySeason=new Map();
+  // agréger chaque bateau sur les saisons actives
+  const byBoat=new Map();
   for(const g of list){
-    if(!bySeason.has(g.saison)) bySeason.set(g.saison,[]);
-    bySeason.get(g.saison).push(g);
+    const lbl=parseBoatLabel(g.boat);
+    const key=lbl.cat+'|'+lbl.sexe+'|'+g.boat;
+    if(!byBoat.has(key)) byBoat.set(key,{...lbl, boat:g.boat, means:[], sizes:[], seasons:[], best:null});
+    const b=byBoat.get(key);
+    b.means.push(g.mean);
+    b.sizes.push(g.size);
+    b.seasons.push(g.saison);
+    const best=g.members[0];
+    if(!b.best || best.seconds<b.best.seconds) b.best=best;
   }
-  for(const arr of bySeason.values()){
-    arr.sort((a,b)=>a.mean-b.mean).forEach((g,i)=>{ g._rank=i+1; });
+  const boats=[...byBoat.values()].map(b=>({
+    ...b,
+    mean:avg(b.means),
+    size:Math.max(...b.sizes),
+    expected:expectedSize(b.boat),
+    seasons:[...new Set(b.seasons)].sort().reverse(),
+  }));
+  // classement à l'intérieur de chaque catégorie (ex : 8+ H, 8+ F)
+  const byCat=new Map();
+  for(const b of boats){
+    const k=b.cat+(b.sexe?' '+b.sexe:'');
+    if(!byCat.has(k)) byCat.set(k,[]);
+    byCat.get(k).push(b);
   }
-  list.sort((a,b)=> b.saison.localeCompare(a.saison) || a.mean-b.mean);
-  document.getElementById('boatRankTable').innerHTML = list.length?
-    `<thead><tr><th>Saison</th><th>Rang</th><th>Bateau</th><th>Effectif</th><th>Moyenne 1000 m</th><th>Meilleur</th><th>Statut</th></tr></thead><tbody>`+
-    list.map(g=>{
-      const complete=g.expected? (g.size>=g.expected):null;
+  let html='';
+  for(const k of [...byCat.keys()].sort()){
+    const arr=byCat.get(k).sort((a,b)=>a.mean-b.mean);
+    arr.forEach((b,i)=>{ b._rank=i+1; });
+    html+=arr.map(b=>{
+      const complete=b.expected? (b.size>=b.expected):null;
       return `<tr>
-        <td>${esc(g.saison)}</td>
-        <td><span class="rank ${g._rank<=3?'m'+g._rank:''}">${g._rank}</span></td>
-        <td><strong>${esc(g.boat)}</strong></td>
-        <td class="num">${g.size}${g.expected?'/'+g.expected:''}</td>
-        <td class="num">${fmtTime(g.mean)}</td>
-        <td class="num" style="color:var(--muted)">${fmtTime(g.members[0].seconds)}</td>
+        <td><span class="tag">${esc(k)}</span></td>
+        <td><span class="rank ${b._rank<=3?'m'+b._rank:''}">${b._rank}</span></td>
+        <td><strong>${esc(b.boat)}</strong></td>
+        <td class="num">${b.size}${b.expected?'/'+b.expected:''}</td>
+        <td class="num">${fmtTime(b.mean)}</td>
+        <td class="num" style="color:var(--muted)">${fmtTime(b.best.seconds)} <small>${esc(b.best.name)}</small></td>
+        <td style="font-size:.78rem;color:var(--muted)">${b.seasons.join(', ')}</td>
         <td>${complete===null?'<span class="tag">taille ?</span>':(complete?'<span class="tag h">complet</span>':'<span class="tag f">incomplet</span>')}</td>
       </tr>`;
-    }).join('')+'</tbody>'
+    }).join('');
+  }
+  document.getElementById('boatRankTable').innerHTML = boats.length?
+    `<thead><tr><th>Catégorie</th><th>Rang</th><th>Bateau</th><th>Effectif</th><th>Moyenne 1000 m</th><th>Meilleur</th><th>Saisons</th><th>Statut</th></tr></thead><tbody>${html}</tbody>`
     : '<tbody><tr><td class="empty">Aucun équipage.</td></tr></tbody>';
 }
 
