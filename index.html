@@ -264,7 +264,7 @@ select option{background:#131f36}
     <button class="btn ghost" id="btnUpload">📁 Importer un fichier CSV</button>
     <input type="file" id="fileInput" accept=".csv,.tsv,.txt" hidden>
     <button class="btn ghost small" id="btnClear">✕ Vider</button>
-    <span class="hint">Le bouton Google Sheets charge automatiquement les 14 saisons du classeur « TEMPS ERGO ESCP ». Sinon, importez un export CSV (Fichier → Télécharger → CSV).</span>
+    <span class="hint">Le bouton Google Sheets charge automatiquement les 14 saisons du classeur « TEMPS ERGO ESCP ». Sinon, importez un export CSV (Fichier → Télécharger → CSV). Cliquez sur les puces de saison ci-dessous pour isoler une ou plusieurs saisons.</span>
   </div>
   <div class="progress" id="progress"><div></div></div>
   <div class="status-line" id="statusLine"></div>
@@ -399,6 +399,7 @@ const SAVED_KEY = 'ergo_saved_crews_v1';
 const state = {
   records: [],          // {saison, name, prenom, nom, sexe, distance, test, seconds, raw}
   sheetStatus: {},      // saison -> 'ok' | 'fail'
+  selectedSeasons:null, // null = toutes ; Set = saisons cochées
   sexe:'all', dist:'1000', search:'',
   crewSel:new Set(), crewCat:'8+',
   sort:{table:null, key:null, dir:1},
@@ -656,8 +657,12 @@ function setStatus(msg, isErr){
 /* ==================================================================
    AGRÉGATIONS
    ================================================================== */
+function seasonActive(s){
+  return state.selectedSeasons===null || state.selectedSeasons.has(s);
+}
 function filtered(){
   return state.records.filter(r=>
+    seasonActive(r.saison) &&
     (state.sexe==='all' || r.sexe===state.sexe) &&
     r.distance===+state.dist &&
     (!state.search || r.name.toLowerCase().includes(state.search.toLowerCase()))
@@ -684,15 +689,41 @@ function renderSeasonChips(){
   box.innerHTML='';
   const seasons = seasonList();
   const shown = seasons.length ? seasons : SHEETS.map(s=>s.saison).reverse();
+
+  const allBtn=document.createElement('span');
+  const noneBtn=document.createElement('span');
+  const mkQuick=(el,lab,fn)=>{
+    el.className='chip';
+    el.style.fontWeight='600';
+    el.textContent=lab;
+    el.addEventListener('click',fn);
+    box.appendChild(el);
+  };
+  mkQuick(allBtn,'⊘ Toutes',()=>{ state.selectedSeasons=null; renderSeasonChips(); renderAll(); });
+  mkQuick(noneBtn,'⊘ Aucune',()=>{ state.selectedSeasons=new Set(); renderSeasonChips(); renderAll(); });
+
   for(const s of shown){
     const stt=state.sheetStatus[s];
     const n=state.records.filter(r=>r.saison===s).length;
+    const on=seasonActive(s);
     const el=document.createElement('span');
-    el.className='chip'+(stt==='fail'?' err':'');
+    el.className='chip'+(on?' on':'')+(stt==='fail'?' err':'');
     el.innerHTML = stt==='ok'||n ? `<span class="dot"></span>${s} <span class="n">${n}</span>`
                  : stt==='fail' ? `<span class="dot fail"></span>${s} (échec)`
                  : `${s} <span class="n">—</span>`;
-    el.title = stt==='fail' ? 'Chargement impossible — importez un CSV' : 'Saison chargée';
+    el.title = stt==='fail' ? 'Chargement impossible — importez un CSV'
+             : (on?'Cliquer pour masquer cette saison':'Cliquer pour afficher cette saison');
+    el.addEventListener('click',()=>{
+      if(state.selectedSeasons===null){
+        state.selectedSeasons=new Set(shown);
+        state.selectedSeasons.delete(s);
+      } else if(state.selectedSeasons.has(s)){
+        state.selectedSeasons.delete(s);
+      } else {
+        state.selectedSeasons.add(s);
+      }
+      renderSeasonChips(); renderBest(); renderRanking(); renderCrew();
+    });
     box.appendChild(el);
   }
 }
@@ -838,7 +869,7 @@ function renderCrew(){
     : '';
 
   // Détail par saison : moyenne des meilleurs 1000 m des sélectionnés, saison par saison
-  const rows=seasonList().map(s=>{
+  const rows=seasonList().filter(seasonActive).map(s=>{
     const vals=[...state.crewSel].map(n=>{
       const recs=state.records.filter(r=>r.saison===s && r.name===n && r.distance===1000);
       return recs.length? Math.min(...recs.map(r=>r.seconds)) : null;
@@ -913,7 +944,7 @@ document.getElementById('btnLoadSheet').addEventListener('click', loadAllSheets)
 document.getElementById('btnUpload').addEventListener('click',()=>document.getElementById('fileInput').click());
 document.getElementById('fileInput').addEventListener('change',e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); e.target.value=''; });
 document.getElementById('btnClear').addEventListener('click',()=>{
-  state.records=[]; state.sheetStatus={}; state.crewSel.clear();
+  state.records=[]; state.sheetStatus={}; state.crewSel.clear(); state.selectedSeasons=null;
   renderSeasonChips(); renderAll(); setStatus('Données vidées.', false);
 });
 
